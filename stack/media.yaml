@@ -1,0 +1,130 @@
+version: '3.9'
+services:
+  prowlarr:
+    image: ghcr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    healthcheck:
+     test: curl -f http://localhost:9696/ || exit 1
+    restart: on-failure:5
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /volume1/docker/prowlarr:/config:rw 
+    environment:
+      TZ: Asia/Jerusalem
+      PGID: 100
+      PUID: 1026
+    ports:
+      - 9696:9696
+  radarr:
+    image: ghcr.io/linuxserver/radarr:latest
+    container_name: radarr
+    healthcheck:
+     test: curl -f http://localhost:7878/ || exit 1
+    restart: on-failure:5
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /volume1/docker/radarr/movies:/movies:rw #If you want, you can change the following line /volume1/docker/radarr/movies with the path Location of your own Movie library.
+      - /volume1/docker/transmission/downloads:/downloads:rw #If you want, you can change the following line /volume1/docker/radarr/downloads with the path Location of your Download folder.
+      - /volume1/docker/radarr/config:/config:rw 
+    environment:
+      TZ: Asia/Jerusalem
+      PGID: 100
+      PUID: 1026
+    ports:
+      - 7878:7878
+  sonarr:
+    image: ghcr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    healthcheck:
+     test: curl -f http://localhost:8989/ || exit 1
+    restart: on-failure:5
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /volume1/docker/sonarr/tv:/tv:rw #If you want, you can change the following line /volume1/docker/sonarr/tv with the path Location of your own Movie library.
+      - /volume1/docker/transmission/downloads:/downloads:rw #If you want, you can change the following line /volume1/docker/sonarr/downloads with the path Location of your Download folder.
+      - /volume1/docker/sonarr/config:/config:rw 
+    environment:
+      TZ: Asia/Jerusalem
+      PGID: 100
+      PUID: 1026
+    ports:
+      - 8989:8989
+  transmission:
+    container_name: transmission
+    image: ghcr.io/linuxserver/transmission
+    mem_limit: 4g
+    cpu_shares: 768
+    security_opt:
+      - no-new-privileges:true
+    restart: on-failure:5
+    ports:
+      - 9091:9091
+      - 51413:51413/udp
+      - 51413:51413
+    volumes:
+      - /volume1/docker/transmission/data:/config:rw
+      - /volume1/docker/transmission/downloads:/downloads:rw
+      - /volume1/docker/transmission/watch:/watch:rw
+    environment:
+     USER: dor
+     PASS: dordor
+     TZ: Asia/Jerusalem
+     PUID: 1026
+     PGID: 100
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: Jellyfin
+    environment:
+      PUID: 1026
+      GUID: 100
+      TZ: Asia/Jerusalem
+    healthcheck:
+      test: timeout 10s bash -c ':> /dev/tcp/127.0.0.1/8096' || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    ports:
+      - 8096:8096
+      - 8920:8920 #optional
+    volumes:
+      - /volume1/docker/jellyfin/config:/config:rw
+      - /volume1/docker/jellyfin/cache:/cache:rw
+      - /volume1/docker/jellyfin/logs:/logs:rw
+      - /volume1/docker/radarr/movies:/Movies:rw
+      - /volume1/docker/sonarr/tv:/TV:rw
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
+      - /dev/dri/card0:/dev/dri/card0
+    restart: on-failure:5
+    security_opt:
+      - no-new-privileges:true
+  jellyseerr:
+    image: fallenbagel/jellyseerr:latest
+    container_name: jellyseerr
+    environment:
+      - LOG_LEVEL=info
+      - TZ=Asia/Jerusalem
+      - PORT=5055 #optional
+    ports:
+      - 5055:5055
+    volumes:
+      - /volume1/docker/jellyseerr/config:/app/config
+    restart: unless-stopped
+  bazarr:
+    image: linuxserver/bazarr
+    container_name: bazarr
+    environment:
+      - PUID=1026
+      - PGID=100
+      - TZ=Asia/Jerusalem
+    volumes:
+      - /volume1/docker/bazarr/config:/config
+      - /volume1/docker/radarr/movies:/movies
+      - /volume1/docker/sonarr/tv:/tv
+    ports:
+      - 6767:6767
+    restart: unless-stopped
